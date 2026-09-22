@@ -1,0 +1,11 @@
+# Skills enabled in every OpenCode session.
+
+caveman
+grill-me
+handoff-message
+opencode-mode
+plan-implementation
+sync-my-agents
+task-checkpoint
+task-continue
+task-note

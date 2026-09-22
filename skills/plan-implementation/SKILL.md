@@ -1,6 +1,6 @@
 ---
 name: plan-implementation
-description: Implement one step of an existing multi-step plan per session, then emit a handoff for the next fresh session. Use ONLY when the user says "plan-implementation", "plan-implementation start", or "plan-implementation continue". Never activate implicitly, even if a plan is present.
+description: Implement one step of an existing multi-step plan per session. Hand off only when plan work remains; when the plan is finished, clearly report completion and any required user actions. Use ONLY when the user says "plan-implementation", "plan-implementation start", or "plan-implementation continue". Never activate implicitly, even if a plan is present.
 ---
 
 # plan-implementation
@@ -15,7 +15,9 @@ Use this skill **only** when the user explicitly says:
 
 Never activate because a plan file exists, a task looks large, or the user asks to "implement the plan" in other words.
 
-When the step is finished or blocked, **always** load and follow the `handoff-message` skill before ending. Do not skip this.
+When the step is finished, first determine whether any plan work remains:
+- work remains or the step is blocked → load and follow `handoff-message`
+- the whole plan is complete → do **not** create a handoff; clearly say that plan implementation is complete and list any required user actions
 
 ---
 
@@ -45,7 +47,7 @@ Infer:
 3. Do not re-implement completed steps.
 4. Do not rewrite the plan unless the current step cannot proceed without a correction. If you must correct it, say so in the handoff.
 5. Prefer verifying the current step (tests, typecheck, or a focused check that this repo already uses) before handing off.
-6. End every start/continue session by following `handoff-message`.
+6. End with either a handoff for remaining/blocked plan work or a clear plan-complete response. Never produce both.
 
 If the user explicitly says to do more than one step, follow that instruction. Otherwise stay at one.
 
@@ -73,7 +75,7 @@ If a step is already done in the repo, skip it and take the next unfinished step
 4. Read the plan enough to list steps and find the first unfinished one. Do not load unrelated docs.
 5. Confirm in one short line which step you are implementing, then implement only that step.
 6. Verify the step if practical.
-7. Load `handoff-message` and produce the handoff.
+7. Check whether the plan is now complete, then follow **Finish routing** below.
 
 ---
 
@@ -84,7 +86,31 @@ If a step is already done in the repo, skip it and take the next unfinished step
 4. Spot-check the repo against "Done this session" / "Do not redo" so you do not trust a stale handoff blindly.
 5. Implement only the stated next step (or the remaining slice if it was in progress).
 6. Verify the step if practical.
-7. Load `handoff-message` and produce the handoff.
+7. Check whether the plan is now complete, then follow **Finish routing** below.
+
+---
+
+## Finish routing
+
+After implementing and verifying the current step, inspect the plan status before choosing the final response.
+
+### Work remains or is blocked
+Load `handoff-message` and produce a handoff when:
+- another plan step remains
+- the current step is still in progress
+- a blocker or failed required verification prevents the plan from being complete
+
+### Plan complete
+Do **not** load or produce `handoff-message` when all plan steps are complete.
+
+End with a concise user-facing completion response that:
+1. explicitly says `Plan implementation is complete.`
+2. briefly states the final implemented/verified outcome
+3. lists any action the user must take after implementation under `User action required`
+
+Omit the user-action section when no user action is required. Do not invent follow-up work or a next-agent prompt.
+
+Distinguish post-implementation user action from unfinished plan work. For example, a manual deployment or product approval that the plan intentionally leaves to the user may be reported as a required user action; a missing input needed to implement or verify a plan step means the plan is not complete and requires a handoff.
 
 ---
 
@@ -107,7 +133,7 @@ If information is missing, say "Unknown" and list what would be needed.
 
 ## Plan file vs handoff
 - **Plan file** = full step details. Cite its path in the handoff.
-- **Handoff** = this session's outcomes + progress pointer + next step. Keep it short.
+- **Handoff** = this session's outcomes + progress pointer + next step when plan work remains. Keep it short.
 
 Do not dump the remaining plan into the handoff when a plan file path is known.
 If there is no plan file, the handoff must include a compact remaining-step list (titles only).
@@ -119,15 +145,14 @@ Stop and hand off when any of these is true:
 - the current step is complete
 - the current step is blocked
 - the slice you could finish this session is at a clean boundary
-- the plan is complete
 
-If the plan is complete, the handoff must say `Next step: plan complete` and must not start extra work.
+Exception: if completing the current step completes the whole plan, use the plan-complete response in **Finish routing** instead of a handoff.
 
 ---
 
 ## Success criteria
 - Only the intended step (or slice) changed
 - Completed work is not repeated
-- The user gets a copy-paste handoff for `plan-implementation continue`
-- A fresh agent can resume from that handoff without this session's context
+- If work remains, the user gets a copy-paste handoff for `plan-implementation continue` and a fresh agent can resume from it
+- If no work remains, the user gets an explicit completion statement, no handoff, and any required post-implementation user actions
 ---

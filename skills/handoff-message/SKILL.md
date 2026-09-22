@@ -1,6 +1,6 @@
 ---
 name: handoff-message
-description: Produce a short copy-paste handoff so a fresh agent can resume the current task. Use when the user says "handoff-message", or automatically at the end of a plan-implementation start/continue session. Never activate implicitly for other requests.
+description: Produce a short copy-paste handoff so a fresh agent can resume the current task. Use when the user says "handoff-message", or when a plan-implementation session ends with work remaining or blocked. Do not use when plan implementation is complete. Never activate implicitly for other requests.
 ---
 
 # handoff-message
@@ -10,7 +10,9 @@ Create a **short, copy-pasteable handoff message** for the next agent in a fresh
 
 Use this skill when:
 - the user says `handoff-message`
-- a `plan-implementation` session has finished its step (required, automatic)
+- a `plan-implementation` session has finished its step but plan work remains or is blocked (required, automatic)
+
+Do not use it at the end of `plan-implementation` when the whole plan is complete. The plan-implementation skill provides the completion-response rules for that case.
 
 This is a **message to the user**, not a durable file. Do not write `task.notes.md`, `task.checkpoint.md`, or a handoff file unless the user asked for that separately.
 
@@ -91,7 +93,7 @@ For a **manual** handoff with no plan, replace plan-step fields with task state:
 3. If a plan file exists, **cite the path** and do not copy the rest of the plan into the handoff.
 4. If there is no plan file, include a compact remaining-step list (title only, not full detail).
 5. Record blockers as facts: what is blocked, why, what is needed.
-6. If the whole plan/task is complete, say so in `Next step` and stop. Do not invent extra work.
+6. If an automatic plan-implementation handoff check shows that the whole plan is complete, return to the plan-implementation skill and issue its completion response instead. If the user explicitly requested a manual handoff for an already completed task, state completion and do not invent extra work.
 7. Do not include secrets, tokens, or credentials.
 
 ---
