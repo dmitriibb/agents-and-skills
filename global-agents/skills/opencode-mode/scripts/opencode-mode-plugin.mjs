@@ -1,4 +1,4 @@
-import { getLayout, readEnabledModes, resolveModes } from "./mode-lib.mjs";
+import { getLayout, readExcludedGroups, resolveGroups } from "./mode-lib.mjs";
 
 function normalizeSkillRules(permission) {
   if (!permission || typeof permission !== "object" || Array.isArray(permission)) {
@@ -14,6 +14,8 @@ function normalizeSkillRules(permission) {
   return {};
 }
 
+// At startup: every global skill stays available, except the skills listed in
+// excluded groups, which get an in-memory "deny" rule so OpenCode hides them.
 export default async function opencodeModePlugin() {
   return {
     config(config) {
@@ -21,17 +23,19 @@ export default async function opencodeModePlugin() {
       let resolved;
 
       try {
-        resolved = resolveModes(readEnabledModes(layout), layout);
+        resolved = resolveGroups(readExcludedGroups(layout), layout);
       } catch (error) {
         console.warn(
-          `[opencode-mode] Could not load the saved mode; using default. ${error instanceof Error ? error.message : String(error)}`,
+          `[opencode-mode] Could not read the excluded groups; no skills are hidden. ${error instanceof Error ? error.message : String(error)}`,
         );
-        resolved = resolveModes([], layout);
+        return;
       }
+      for (const warning of resolved.warnings) console.warn(`[opencode-mode] ${warning}`);
+      if (resolved.hidden.length === 0) return;
 
       if (typeof config.permission === "string" && config.permission !== "allow") {
         console.warn(
-          `[opencode-mode] Top-level permission is "${config.permission}"; mode filtering was skipped.`,
+          `[opencode-mode] Top-level permission is "${config.permission}"; excluded groups were not applied.`,
         );
         return;
       }
@@ -43,12 +47,9 @@ export default async function opencodeModePlugin() {
             ? { "*": "allow" }
             : {};
 
+      // Add deny rules only for hidden skills. All other user rules stay as they are.
       const skillRules = normalizeSkillRules(permission);
-
-      // Remove only exact-name rules for the global skills this plugin manages.
-      // Broader user rules such as "*" or "internal-*" remain authoritative.
-      for (const skill of resolved.allSkills) delete skillRules[skill];
-      for (const skill of resolved.inactive) skillRules[skill] = "deny";
+      for (const skill of resolved.hidden) skillRules[skill] = "deny";
 
       permission.skill = skillRules;
       config.permission = permission;

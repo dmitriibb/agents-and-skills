@@ -2,36 +2,43 @@
 
 import process from "node:process";
 import {
+  ALWAYS_ON,
   getLayout,
-  listModes,
-  readEnabledModes,
-  resolveMode,
-  resolveModes,
-  writeEnabledModes,
+  listGroups,
+  readExcludedGroups,
+  readGroupFile,
+  resolveGroups,
+  writeExcludedGroups,
 } from "./mode-lib.mjs";
 
 function printUsage() {
   console.log(`Usage:
-  opencode-mode list
-  opencode-mode status
-  opencode-mode show <mode>
-  opencode-mode validate <mode>
-  opencode-mode <mode>
-  opencode-mode <mode> off`);
+  opencode-mode list                    groups and whether each is excluded
+  opencode-mode status                  hidden skills and the group hiding each
+  opencode-mode show <group>            skills in a group
+  opencode-mode validate <group>        check a group file
+  opencode-mode exclude <group>         hide the group's skills from the next launch
+  opencode-mode exclude <group> off     show them again
+  opencode-mode reset                   switch every group off (all skills available)`);
 }
 
-function printResolved(resolved) {
-  const namedModes = resolved.modes.length > 0 ? resolved.modes.join(", ") : "none";
-  console.log(`Enabled named modes: ${namedModes}`);
-  console.log(`Active global skills (${resolved.active.length}):`);
+function printWarnings(resolved) {
+  for (const warning of resolved.warnings) console.log(`Warning: ${warning}`);
+}
+
+function printStatus(resolved) {
+  console.log(`Excluded groups: ${resolved.groups.length > 0 ? resolved.groups.join(", ") : "none"}`);
+  console.log(`Hidden global skills (${resolved.hidden.length}):`);
+  for (const name of resolved.hidden) console.log(`  ${name}  (${resolved.hiddenBy.get(name).join(", ")})`);
+  console.log(`Available global skills (${resolved.active.length}):`);
   for (const name of resolved.active) console.log(`  ${name}`);
-  console.log(`Disabled global skills (${resolved.inactive.length}):`);
-  for (const name of resolved.inactive) console.log(`  ${name}`);
+  printWarnings(resolved);
 }
 
-function fail(message) {
-  console.error(`opencode-mode: ${message}`);
-  process.exitCode = 1;
+function saved(verb, resolved) {
+  console.log(`[opencode-mode] ${verb} (${resolved.hidden.length} hidden, ${resolved.active.length} available global skill(s)).`);
+  printWarnings(resolved);
+  console.log("Restart OpenCode CLI or Desktop to apply it. The current process is unchanged.");
 }
 
 const args = process.argv.slice(2);
@@ -42,47 +49,50 @@ try {
   if (!command || command === "help" || command === "--help" || command === "-h") {
     printUsage();
   } else if (command === "list") {
-    const enabledModes = new Set(readEnabledModes(layout));
-    console.log("Available modes:");
-    for (const mode of listModes(layout.modesRoot)) {
-      const state = mode === "default" ? " (always enabled)" : enabledModes.has(mode) ? " (enabled)" : "";
-      console.log(`  ${mode}${state}`);
+    const excluded = new Set(readExcludedGroups(layout));
+    const groups = listGroups(layout.groupsRoot);
+    console.log(groups.length ? "Groups:" : `No groups yet. Add files to ${layout.groupsRoot}`);
+    for (const group of groups) console.log(`  ${group}${excluded.has(group) ? " (excluded)" : ""}`);
+    for (const group of excluded) {
+      if (!groups.includes(group)) console.log(`  ${group} (excluded, but its file is missing)`);
     }
   } else if (command === "status") {
-    printResolved(resolveModes(readEnabledModes(layout), layout));
+    printStatus(resolveGroups(readExcludedGroups(layout), layout));
   } else if (command === "show" || command === "validate") {
-    const mode = args[0];
-    if (!mode) throw new Error(`${command} requires a mode name`);
-    const resolved = resolveMode(mode, layout);
-    printResolved(resolved);
-    if (command === "validate") console.log("Valid.");
-  } else {
-    const mode = command;
-    const action = args[0];
-    if (args.length > 1 || (action && action !== "off")) {
-      throw new Error(`expected "opencode-mode <name>" or "opencode-mode <name> off"`);
+    const group = args[0];
+    if (!group) throw new Error(`${command} requires a group name`);
+    const skills = readGroupFile(layout.groupsRoot, group);
+    console.log(`Group "${group}" hides (${skills.length}):`);
+    for (const skill of skills) console.log(`  ${skill}`);
+    const resolved = resolveGroups([group], layout);
+    printWarnings(resolved);
+    if (command === "validate") {
+      if (resolved.warnings.length) process.exitCode = 1;
+      else console.log("Valid.");
     }
-
-    resolveMode(mode, layout);
-    const enabledModes = new Set(readEnabledModes(layout));
-
-    if (mode === "default") {
-      if (action === "off") throw new Error(`default mode cannot be disabled`);
-      enabledModes.clear();
-    } else if (action === "off") {
-      enabledModes.delete(mode);
+  } else if (command === "exclude") {
+    const [group, action, extra] = args;
+    if (!group || extra !== undefined || (action && action !== "off")) {
+      throw new Error(`expected "opencode-mode exclude <group>" or "opencode-mode exclude <group> off"`);
+    }
+    const excluded = new Set(readExcludedGroups(layout));
+    if (action === "off") {
+      excluded.delete(group);
     } else {
-      enabledModes.add(mode);
+      readGroupFile(layout.groupsRoot, group); // must exist
+      excluded.add(group);
     }
-
-    const resolved = resolveModes([...enabledModes], layout);
-    writeEnabledModes(resolved.modes, layout);
-    const verb = mode === "default" ? "Reset to" : action === "off" ? "Disabled" : "Enabled";
-    console.log(
-      `[opencode-mode] ${verb} "${mode}" (${resolved.active.length} active global skill(s)).`,
+    writeExcludedGroups([...excluded], layout);
+    saved(`${action === "off" ? "Stopped excluding" : "Excluding"} "${group}"`, resolveGroups([...excluded], layout));
+  } else if (command === "reset") {
+    writeExcludedGroups([], layout);
+    saved("Reset: no groups excluded", resolveGroups([], layout));
+  } else {
+    throw new Error(
+      `unknown command "${command}". Groups now hide skills: use "opencode-mode exclude ${command}". All skills (and always ${ALWAYS_ON}) are available by default.`,
     );
-    console.log("Restart OpenCode CLI or Desktop to apply it. The current process is unchanged.");
   }
 } catch (error) {
-  fail(error instanceof Error ? error.message : String(error));
+  console.error(`opencode-mode: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
 }

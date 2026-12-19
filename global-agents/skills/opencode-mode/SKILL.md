@@ -1,56 +1,57 @@
 ---
 name: opencode-mode
-description: Persist enabled OpenCode global-skill modes for the next OpenCode CLI or Desktop launch. Use when the user says "opencode-mode" followed by a mode name, optionally ending in "off", or asks to create, edit, list, validate, install, enable, or disable an OpenCode skill mode. OpenCode only; do not use for Codex or other agents.
+description: Hide groups of OpenCode global skills from the next OpenCode CLI or Desktop launch. All skills are available by default; named exclude groups hide rarely used ones. Use when the user says "opencode-mode" (for example "opencode-mode exclude figma", "opencode-mode exclude figma off", "opencode-mode status"), or asks to create, edit, list, validate, switch on or switch off an OpenCode exclude group. OpenCode only; do not use for Codex or other agents.
 ---
 
 # OpenCode Mode
 
-Manage which installed global skills OpenCode advertises to the model on its next launch.
+Every installed global skill is available to the model by default, including new ones. Named **exclude groups** hide skills that are rarely needed (for example, a `figma` group with the Figma skills).
 
 ## Important limitation
 
-OpenCode 1.x loads configuration and skill discovery when the process starts. A running session cannot natively enable or disable skills after a chat message. Mode changes apply only to OpenCode processes started afterward.
+OpenCode 1.x reads configuration and finds skills when the process starts. A running session cannot hide or show skills after a chat message. Changes apply only to OpenCode processes started afterward.
 
-Never claim that the current session changed modes. When the user says `opencode-mode <name>` or `opencode-mode <name> off` inside OpenCode:
+Never claim that the current session changed. When the user says `opencode-mode ...` inside OpenCode:
 
 1. Run the same arguments with `node` and the `scripts/opencode-mode.mjs` file next to this skill's `SKILL.md`.
-2. Report the saved change and remind the user to restart OpenCode CLI or Desktop.
+2. Report the saved change and any warnings, and remind the user to restart OpenCode CLI or Desktop.
 
-Do not launch OpenCode from this skill. The command only saves which named modes are enabled. Selections remain active across launches until explicitly disabled.
+Do not launch OpenCode from this skill.
 
-Enabled named modes are stored in `~/.config/opencode/opencode-mode/enabled-modes.txt`. If the file does not exist, use only `default`.
+## Groups
 
-## Mode files
+A group is a file `modes/<group>.txt` next to this `SKILL.md`. One global skill folder name per line. Blank lines and lines starting with `#` are ignored.
 
-Mode definitions live in `modes/<name>.txt`. Use one global skill folder name per line. Blank lines and lines beginning with `#` are ignored.
+- An excluded group hides all of its skills. Switching it off shows them again.
+- A skill in no excluded group is available.
+- A skill in several groups stays hidden while any of those groups is excluded.
+- `opencode-mode` itself is never hidden.
+- A name that is not an installed global skill only gives a warning, so deleting or renaming a skill never blocks startup. The same goes for an excluded group whose file was deleted.
+- Excluded groups are saved in `~/.config/opencode/opencode-mode/excluded-groups.txt` and stay excluded across launches until switched off. If the file does not exist, nothing is hidden.
+- Project skills and skills from other global roots are not managed.
 
-- `default.txt` is always included.
-- Enabling a named mode adds its skills to the defaults and any other enabled modes.
-- `opencode-mode <name> off` disables that named mode.
-- `opencode-mode default` disables every named mode and returns to defaults only.
-- `default` cannot be turned off.
-- `opencode-mode` is always enabled.
-- Project skills and skills from other global roots are not managed by this system.
+When creating or editing a group, keep existing entries unless the user asks to replace them, then run `validate`.
 
-If a skill appears in multiple enabled mode files, disabling one mode does not disable that skill while another enabled mode or `default` still includes it.
+The skill folder may be overwritten when the user's setup syncs skills from their repository. If the user keeps skills in a repository, create and edit group files there too.
 
-OpenCode permissions match skill IDs, not source paths. Keep global and project skill IDs unique: a project skill with the same ID as a disabled global skill will also be denied for that session.
-
-When editing a mode, preserve existing entries unless the user asks to replace them. Validate it afterward.
+OpenCode permissions match skill IDs, not source paths. A project skill with the same ID as a hidden global skill is hidden too.
 
 ## Commands
 
 ```text
 opencode-mode list
 opencode-mode status
-opencode-mode show <name>
-opencode-mode validate <name>
-opencode-mode <name>
-opencode-mode <name> off
+opencode-mode show <group>
+opencode-mode validate <group>
+opencode-mode exclude <group>
+opencode-mode exclude <group> off
+opencode-mode reset
 ```
+
+`reset` switches every group off.
 
 Run `node` with this skill's `scripts/install.mjs` once after installing or moving the skill. It installs the OpenCode plugin bridge and the `opencode-mode` terminal command.
 
 ## Safety
 
-The selector writes only the enabled-modes state file. At startup, the plugin changes only the in-memory `permission.skill` rules for that OpenCode process. It does not edit `opencode.json`, move, delete, rename, or rewrite managed skills. Existing user permission rules remain authoritative for active skills.
+The command writes only the excluded-groups state file. At startup the plugin adds in-memory `permission.skill` `deny` rules for hidden skills, for that OpenCode process only. It never edits `opencode.json` and never moves, deletes or rewrites skills. The user's own permission rules for other skills stay as they are.

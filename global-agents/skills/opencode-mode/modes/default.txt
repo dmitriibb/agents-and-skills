@@ -1,8 +1,0 @@
-# Skills enabled in every OpenCode session.
-
-grill-me
-opencode-mode
-sync-my-agents
-task-checkpoint
-task-continue
-task-note
