@@ -1,0 +1,7 @@
+interface:
+  display_name: "Explain With Picture"
+  short_description: "Explain anything in simple words with a diagram page"
+  default_prompt: "Use $explain-with-picture to explain what we are working on."
+
+policy:
+  allow_implicit_invocation: true

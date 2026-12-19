@@ -1,0 +1,320 @@
+{
+  "_note": "Reference only: shows every block type once. A real page uses only the few blocks it needs.",
+  "title": "What happens when you log in",
+  "blocks": [
+    {
+      "type": "flow",
+      "title": "One login",
+      "nodes": [
+        {
+          "id": "user",
+          "label": "You",
+          "icon": "🧑",
+          "color": "purple"
+        },
+        {
+          "id": "browser",
+          "label": "Browser",
+          "sub": "login form",
+          "color": "blue"
+        },
+        {
+          "id": "api",
+          "label": "Server",
+          "sub": "/api/login",
+          "color": "green"
+        },
+        {
+          "id": "db",
+          "label": "Database",
+          "sub": "users table",
+          "color": "orange"
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "browser",
+          "label": "password",
+          "note": "You type email and password"
+        },
+        {
+          "from": "browser",
+          "to": "api",
+          "label": "POST /api/login",
+          "note": "Sent over HTTPS"
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "label": "find user",
+          "note": "Server checks the password"
+        },
+        {
+          "from": "api",
+          "to": "browser",
+          "label": "token",
+          "dashed": true,
+          "note": "Server returns a token"
+        }
+      ]
+    },
+    {
+      "type": "sequence",
+      "title": "Later: opening your profile",
+      "actors": [
+        {
+          "id": "b",
+          "label": "Browser",
+          "color": "blue"
+        },
+        {
+          "id": "s",
+          "label": "Server",
+          "color": "green"
+        },
+        {
+          "id": "d",
+          "label": "Database",
+          "color": "orange"
+        }
+      ],
+      "messages": [
+        {
+          "from": "b",
+          "to": "s",
+          "label": "GET /profile + token"
+        },
+        {
+          "from": "s",
+          "to": "s",
+          "label": "check token"
+        },
+        {
+          "from": "s",
+          "to": "d",
+          "label": "load profile"
+        },
+        {
+          "from": "d",
+          "to": "s",
+          "label": "profile data",
+          "reply": true
+        },
+        {
+          "from": "s",
+          "to": "b",
+          "label": "200 OK + data",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "type": "cards",
+      "title": "The three parts",
+      "items": [
+        {
+          "icon": "🌐",
+          "title": "Browser",
+          "text": "Shows the form, keeps the token"
+        },
+        {
+          "icon": "🖥️",
+          "title": "Server",
+          "text": "Checks password, makes tokens"
+        },
+        {
+          "icon": "🗄️",
+          "title": "Database",
+          "text": "Stores password **hashes**"
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "Login fails? Check",
+      "items": [
+        {
+          "title": "Email typo"
+        },
+        {
+          "title": "Caps Lock"
+        },
+        {
+          "title": "Error code",
+          "text": "`401` wrong password · `429` too many tries"
+        }
+      ]
+    },
+    {
+      "type": "compare",
+      "title": "Where to keep the token",
+      "items": [
+        {
+          "title": "Cookie (httpOnly)",
+          "points": [
+            "+ JS cannot read it",
+            "+ Sent automatically",
+            "- Needs CSRF protection"
+          ],
+          "verdict": "Safer default"
+        },
+        {
+          "title": "localStorage",
+          "points": [
+            "+ Easy",
+            "- Any script can steal it"
+          ],
+          "verdict": "Avoid for tokens"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Status codes",
+      "headers": [
+        "Code",
+        "Means",
+        "Your fault?"
+      ],
+      "rows": [
+        [
+          "200",
+          "OK",
+          false
+        ],
+        [
+          "401",
+          "Wrong password / no token",
+          true
+        ],
+        [
+          "429",
+          "Too many tries",
+          true
+        ],
+        [
+          "500",
+          "Server broke",
+          false
+        ]
+      ],
+      "highlightRow": 1
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Time per part",
+      "unit": "ms",
+      "data": [
+        {
+          "label": "Network",
+          "value": 40
+        },
+        {
+          "label": "Check password",
+          "value": 120,
+          "note": "slow on purpose"
+        },
+        {
+          "label": "Database",
+          "value": 15
+        }
+      ],
+      "highlight": "Check password"
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Logins per day",
+      "labels": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ],
+      "series": [
+        {
+          "name": "Success",
+          "values": [
+            820,
+            900,
+            870,
+            950,
+            1010,
+            400,
+            350
+          ]
+        },
+        {
+          "name": "Failed",
+          "values": [
+            60,
+            70,
+            65,
+            300,
+            80,
+            30,
+            25
+          ],
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "Life of a token",
+      "items": [
+        {
+          "when": "0 min",
+          "title": "Created"
+        },
+        {
+          "when": "1–59 min",
+          "title": "Used on every request",
+          "color": "green"
+        },
+        {
+          "when": "60 min",
+          "title": "Expires",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "type": "tree",
+      "title": "Where the code lives",
+      "root": {
+        "label": "src/",
+        "children": [
+          {
+            "label": "auth/",
+            "children": [
+              "login.ts",
+              {
+                "label": "token.ts",
+                "note": "makes tokens",
+                "color": "green"
+              }
+            ]
+          },
+          {
+            "label": "pages/",
+            "children": [
+              "Login.tsx",
+              "Profile.tsx"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "text": "Never put the password in the token"
+    }
+  ]
+}

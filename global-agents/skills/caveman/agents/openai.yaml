@@ -1,0 +1,7 @@
+interface:
+  display_name: "Caveman"
+  short_description: "Short, plain replies until caveman-off"
+  default_prompt: "caveman-on"
+
+policy:
+  allow_implicit_invocation: true
