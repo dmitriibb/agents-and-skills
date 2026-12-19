@@ -1,4 +1,0 @@
-# Test-only skills.
-
-test-skills-1
-test-skill-2

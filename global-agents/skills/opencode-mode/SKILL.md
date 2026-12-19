@@ -5,7 +5,7 @@ description: Persist enabled OpenCode global-skill modes for the next OpenCode C
 
 # OpenCode Mode
 
-Manage which global skills from `~/.agents/skills` OpenCode advertises to the model on its next launch.
+Manage which installed global skills OpenCode advertises to the model on its next launch.
 
 ## Important limitation
 
@@ -13,7 +13,7 @@ OpenCode 1.x loads configuration and skill discovery when the process starts. A 
 
 Never claim that the current session changed modes. When the user says `opencode-mode <name>` or `opencode-mode <name> off` inside OpenCode:
 
-1. Run the same arguments with `node ~/.agents/skills/opencode-mode/scripts/opencode-mode.mjs`.
+1. Run the same arguments with `node` and the `scripts/opencode-mode.mjs` file next to this skill's `SKILL.md`.
 2. Report the saved change and remind the user to restart OpenCode CLI or Desktop.
 
 Do not launch OpenCode from this skill. The command only saves which named modes are enabled. Selections remain active across launches until explicitly disabled.
@@ -49,7 +49,7 @@ opencode-mode <name>
 opencode-mode <name> off
 ```
 
-Run `node ~/.agents/skills/opencode-mode/scripts/install.mjs` once after installing or moving this skill. It installs the OpenCode plugin bridge and the `opencode-mode` terminal command.
+Run `node` with this skill's `scripts/install.mjs` once after installing or moving the skill. It installs the OpenCode plugin bridge and the `opencode-mode` terminal command.
 
 ## Safety
 

@@ -4,11 +4,11 @@ Multi-Agent Review uses your normal agent to create and revise the work. One Cri
 
 ## Install or update
 
-From the repo root, run the installer with Node.js 22.18 or later.
+Run the [repo setup](../../../README.md) and select **Multi-Agent Review** to manage the skill and profiles together. For a standalone install, run these commands from the repo root with Node.js 22.18 or later.
 
 ```sh
-node skills/multi-agent-review/scripts/install.mts --check
-node skills/multi-agent-review/scripts/install.mts
+node global-agents/skills/multi-agent-review/scripts/install.mts --check
+node global-agents/skills/multi-agent-review/scripts/install.mts
 ```
 
 The installer writes the skill and the relevant profiles into the user-level configuration for Codex, Claude Code, OpenCode, and GitHub Copilot. It backs up differing files under `~/.agents/multi-agent-review/backups/` before replacement. Rerun it after pulling changes to this workflow. Use `--target-home DIRECTORY` to stage an installation in another directory with standard app paths.

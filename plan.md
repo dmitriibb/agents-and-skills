@@ -31,12 +31,8 @@ After `git pull`, run `config` to open a terminal UI. It shows which apps are se
 - Newly discovered agents and skills start unchecked in `config`.
 - Verify each app's current user-level locations and supported content types before implementing its sync logic.
 
-## Implementation order
+## Global setup implementation
 
-1. Move the global content into `global-agents/` and update references that depend on the current layout.
-2. Build the cross-platform launcher and Node bootstrap.
-3. Implement sync and local installation tracking for the four apps, including backup and removal.
-4. Connect `setup` and the `config` terminal UI to the same sync logic.
-5. Verify a fresh setup and a repeat run after a pull that adds or updates an item. Also verify that applying an unchecked item removes its managed copies and that a conflicting destination is backed up before replacement.
+The [setup guide](README.md) documents the global setup, Node bootstrap, per-PC configuration, backups, and supported app destinations. Multi-Agent Review is an optional bundle in the same config menu.
 
 Per-repo setup and project workflow packs follow v1.

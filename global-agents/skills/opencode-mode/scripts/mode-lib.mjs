@@ -12,29 +12,22 @@ export function getHomeDirectory() {
 
 export function getLayout() {
   const home = getHomeDirectory();
-  const skillRoot = path.join(home, ".agents", "skills");
+  const configRoot = path.join(process.env.XDG_CONFIG_HOME || path.join(home, ".config"), "opencode");
+  const nativeSkills = path.join(configRoot, "skills");
+  const skillRoot = fs.existsSync(path.join(nativeSkills, "opencode-mode", "SKILL.md"))
+    ? nativeSkills
+    : path.join(home, ".agents", "skills");
   const managerRoot = path.join(skillRoot, "opencode-mode");
+  const stateRoot = path.join(configRoot, "opencode-mode");
 
   return {
     home,
     skillRoot,
     managerRoot,
     modesRoot: path.join(managerRoot, "modes"),
-    stateRoot: path.join(home, ".config", "opencode", "opencode-mode"),
-    enabledModesFile: path.join(
-      home,
-      ".config",
-      "opencode",
-      "opencode-mode",
-      "enabled-modes.txt",
-    ),
-    legacyActiveModeFile: path.join(
-      home,
-      ".config",
-      "opencode",
-      "opencode-mode",
-      "active-mode.txt",
-    ),
+    stateRoot,
+    enabledModesFile: path.join(stateRoot, "enabled-modes.txt"),
+    legacyActiveModeFile: path.join(stateRoot, "active-mode.txt"),
   };
 }
 

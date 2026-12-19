@@ -1,5 +1,0 @@
-interface:
-  display_name: "Advanced Planning"
-  short_description: "Macro and micro plans with tracked progress"
-policy:
-  allow_implicit_invocation: false
