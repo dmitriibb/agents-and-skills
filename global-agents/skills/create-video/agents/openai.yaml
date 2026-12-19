@@ -1,0 +1,7 @@
+interface:
+  display_name: "Create Video"
+  short_description: "Make MP4 videos with Remotion"
+  default_prompt: "Create a short video about "
+
+policy:
+  allow_implicit_invocation: true
